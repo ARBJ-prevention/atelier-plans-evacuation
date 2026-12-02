@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 2.0.54 - décembre 2026
+- **Couloirs en vert clair** : à l’import d’un plan DWG/DXF, les couloirs et dégagements (espaces sans nom) sont coloriés en vert clair pour se distinguer des locaux.
+
 ## 2.0.53 - décembre 2026
 - **Départ de flèche au point cliqué** : le premier point d’un itinéraire reste exactement où vous cliquez, il n’est plus déplacé au milieu du local.
 - **Raccord plus facile** : en approchant une flèche existante (jusqu’à environ 60 cm), le point se colle dessus au lieu d’aller au milieu du couloir.

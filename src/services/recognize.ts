@@ -90,7 +90,9 @@ export function recognizedElements(r: Recognized, kinds: Set<keyof Recognized>, 
  * Étiquette d'un numéro de local : fond foncé, texte blanc en gras. Elle saute aux yeux sur des locaux
  * clairs et reste lisible par-dessus les traits du plan (escaliers, cloisons).
  */
-export const ROOM_TAG_STYLE = { color: '#ffffff', background: '#1d2630', bold: true, border: false, padding: 0.22 } as const;
+/** Couleur des couloirs et dégagements (espaces sans nom) reconnus à l'import. */
+export const CORRIDOR_FILL = '#dcf2dc';
+export const ROOM_TAG_STYLE ={ color: '#ffffff', background: '#1d2630', bold: true, border: false, padding: 0.22 } as const;
 
 /** Noms des pièces reconnues, en étiquettes centrées à l'emplacement du libellé. */
 export function roomNameTexts(rooms: AreaElement[]): Element[] {
@@ -1673,6 +1675,8 @@ function floodRooms(
     out.push(makeElement('area', {
       kind: 'room', points: simp.map(rp), label: first?.name ?? '', showArea: pr.hadArea,
       labelSize: round(labelSize(first?.height ?? pr.height)), strokeWidth: 0,
+      // espaces sans nom (couloirs, dégagements) : vert clair
+      ...(first ? {} : { fill: CORRIDOR_FILL }),
     }) as AreaElement);
   }
   return { rooms: out, unplaced: [...unplaced] };

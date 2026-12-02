@@ -8,7 +8,7 @@ import type { Element, Floor, PageTheme, Project, Pt } from '../model/types';
 
 const GREEN = '#00843d';
 const C = {
-  office: '#edf3fa', meeting: '#f2eefa', wet: '#e8f5f4', circ: '#fafaf7', tech: '#f5f0e8', kitchen: '#fdf2e4',
+  office: '#edf3fa', meeting: '#f2eefa', wet: '#e8f5f4', circ: '#dcf2dc', tech: '#f5f0e8', kitchen: '#fdf2e4',
   stair: '#eef0f2', rest: '#eef6ee', store: '#f6f6f3', lobby: '#fbf4ec',
 };
 
