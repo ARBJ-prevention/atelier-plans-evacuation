@@ -76,6 +76,25 @@ function buildingMask(floor: Floor, variantId: string, ignoreId: string | undefi
       segs.push({ a: [e.x - u[0] * hw, e.y - u[1] * hw], b: [e.x + u[0] * hw, e.y + u[1] * hw], r: 0.05 * m });
     }
   }
+  // Baies libres dans une cloison : deux bouts de mur alignés, face à face et proches, ferment
+  // virtuellement le passage (sépare deux locaux ouverts l'un sur l'autre).
+  const ends: { p: P; d: P }[] = [];
+  for (const e of floor.elements) {
+    if (e.type !== 'wall' || e.closed || e.id === ignoreId || !isVisibleInVariant(e, variantId)) continue;
+    const pts = e.points as P[];
+    if (pts.length < 2) continue;
+    const dir = (p: P, q: P): P => { const L = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [(p[0] - q[0]) / L, (p[1] - q[1]) / L]; };
+    ends.push({ p: pts[0], d: dir(pts[0], pts[1]) });
+    ends.push({ p: pts[pts.length - 1], d: dir(pts[pts.length - 1], pts[pts.length - 2]) });
+  }
+  for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) {
+    const A = ends[i], B = ends[j];
+    const vx = B.p[0] - A.p[0], vy = B.p[1] - A.p[1], L = Math.hypot(vx, vy);
+    if (L < 1e-6 || L > gapMeters * m) continue;
+    const ux = vx / L, uy = vy / L;
+    // A pointe vers B, B pointe vers A
+    if (A.d[0] * ux + A.d[1] * uy > 0.95 && -(B.d[0] * ux + B.d[1] * uy) > 0.95) segs.push({ a: A.p, b: B.p, r: 0.05 * m });
+  }
   if (!segs.length) return null;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const s of segs) for (const p of [s.a, s.b]) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }

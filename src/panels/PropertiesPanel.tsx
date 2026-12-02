@@ -5,7 +5,7 @@ import { scopeLabel, scopeOf, selectionScope, setScopeAction } from '../app/scop
 import { COUNTRIES, getCountry } from '../model/countries';
 import { defaultShadow, EMERGENCY_NUMBERS, FONTS, LAYER_NAMES } from '../model/defaults';
 import { boxOf, corridorCenterAt, corridorSearchWidth, distance, formatLength, polygonArea, polylineLength, straightenPolyline, straightnessLabel } from '../model/geometry';
-import type { DashStyle, Element, FillPattern, Floor, LayerId, PageSetup, PageTheme } from '../model/types';
+import type { DashStyle, Element, FillPattern, Floor, LayerId, PageSetup, PageTheme, Pt } from '../model/types';
 import { symbolName } from '../render/ElementView';
 import { FRAME_ZONES, frameOn, THEMES, themePatch } from '../render/layout';
 import { isoRoomNumberOk, STATUS_LABEL } from '../render/PrintPage';
@@ -970,12 +970,30 @@ function RoomNumbering({ floor }: { floor: Floor }) {
   const rooms = floor.elements.filter((e) => e.type === 'area' && e.kind === 'room');
   if (!rooms.length) {
     const zones = floor.elements.filter((e) => e.type === 'area' && e.kind !== 'room').length;
+    // Zones qui contiennent un texte (nom du local) : ce sont des locaux, pas des circulations.
+    const inside = (p: Pt, poly: Pt[]) => {
+      let c = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i], [xj, yj] = poly[j];
+        if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c;
+      }
+      return c;
+    };
+    const texts = floor.elements.filter((e) => e.type === 'text') as any[];
+    const named = floor.elements.filter((e: any) => e.type === 'area' && e.kind !== 'room' && e.points?.length > 2
+      && (e.label || texts.some((t) => inside([t.x, t.y], e.points)))).map((e) => e.id);
     return (
       <Section title="Numéros des locaux" icon="floor">
         <p className="muted tiny">
           Aucune pièce sur cet étage : la numérotation porte sur les pièces (outil « Pièce » de l’onglet Plan).
           {zones ? ` Les ${zones} surface(s) dessinée(s) ici sont des zones : sélectionnez-les et choisissez « Type : Pièce » pour les numéroter.` : ''}
         </p>
+        {named.length > 0 && (
+          <button className="btn small full" title="Transforme en pièces les zones qui contiennent un nom de local (les circulations restent des zones)"
+            onClick={() => { const ids = new Set(named); S().mutateFloor((f) => { for (const e of f.elements) if (ids.has(e.id) && e.type === 'area') e.kind = 'room'; }); }}>
+            Transformer les {named.length} locaux nommés en pièces
+          </button>
+        )}
       </Section>
     );
   }

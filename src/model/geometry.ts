@@ -580,17 +580,36 @@ export function snapSymbolToWalls(
 
   targets.sort((a, b) => a.offset - b.offset);
   const primary = targets[0];
-  if (!primary) return symbol;
-  const push = primary.reach * primary.side - ((symbol.y - primary.ay) * primary.ux - (symbol.x - primary.ax) * primary.uy);
-  let x = symbol.x - push * primary.uy;
-  let y = symbol.y + push * primary.ux;
+  let x = symbol.x, y = symbol.y;
+  if (primary) {
+    const push = primary.reach * primary.side - ((symbol.y - primary.ay) * primary.ux - (symbol.x - primary.ax) * primary.uy);
+    x -= push * primary.uy;
+    y += push * primary.ux;
+  }
   // Longer le premier mur pour rejoindre le second et conserver les deux retraits.
-  const secondary = targets.find((s) => Math.abs(s.ux * primary.uy - s.uy * primary.ux) >= 0.5);
-  if (secondary) {
+  const secondary = primary && targets.find((s) => Math.abs(s.ux * primary.uy - s.uy * primary.ux) >= 0.5);
+  if (primary && secondary) {
     const push = secondary.reach * secondary.side - ((y - secondary.ay) * secondary.ux - (x - secondary.ax) * secondary.uy);
     const along = push / (secondary.ux * primary.uy - secondary.uy * primary.ux);
     x += along * primary.ux;
     y += along * primary.uy;
+  }
+  // Pictogrammes voisins : on se cale à côté avec le même retrait, sans chevauchement.
+  const lockX = !!primary && Math.abs(primary.uy) > 0.7;
+  const lockY = !!primary && Math.abs(primary.ux) > 0.7;
+  for (const o of floor.elements) {
+    if (o.type !== 'symbol' || o.id === symbol.id || !isVisibleInVariant(o, variantId)) continue;
+    if (getBuiltinSymbol(o.symbolId)?.planSymbol) continue;
+    const oh = o.size * (o.halo ? 0.63 : 0.5);
+    const ow = oh * (o.stretchX ?? 1) + halfW + gap, oH = oh * (o.stretchY ?? 1) + halfH + gap;
+    const ddx = x - o.x, ddy = y - o.y;
+    const range = SYMBOL_WALL_SNAP_RANGE / 2;
+    if (Math.abs(ddx) >= ow + range || Math.abs(ddy) >= oH + range) continue;
+    const overlapX = Math.abs(ddx) < ow - gap, overlapY = Math.abs(ddy) < oH - gap;
+    const pushX = (Math.sign(ddx) || 1) * ow - ddx, pushY = (Math.sign(ddy) || 1) * oH - ddy;
+    const canX = !lockX && overlapY, canY = !lockY && overlapX;
+    if (canX && (!canY || Math.abs(pushX) <= Math.abs(pushY))) x += pushX;
+    else if (canY) y += pushY;
   }
   return x === symbol.x && y === symbol.y ? symbol : { ...symbol, x, y };
 }

@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 2.0.57 - décembre 2026
+- **Pictogrammes côte à côte** : un pictogramme approché d’un autre se cale à côté, avec le même retrait que face aux murs, au lieu de le chevaucher.
+- **Locaux ouverts l’un sur l’autre** : « Découper en locaux » sépare deux locaux reliés par une baie libre (deux bouts de cloison alignés à moins de 1,6 m).
+- **Numéros des locaux** : nouveau bouton « Transformer les locaux nommés en pièces » pour convertir d’un coup les zones qui portent un nom de local ; les circulations restent des zones.
+
 ## 2.0.56 - décembre 2026
 - **Portes et fenêtres sur les murs ajoutés** : les tronçons de murs alignés et bout à bout (mur tracé en plusieurs clics, mur ajouté dans le prolongement d’un mur existant, murs importés coupés en morceaux) comptent comme un seul mur ; une porte ou une fenêtre s’y aimante sur toute leur longueur.
 
