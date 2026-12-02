@@ -704,6 +704,39 @@ function* visibleWallSegments(floor: Floor, variantId: string) {
   }
 }
 
+/**
+ * Tronçons de murs pour poser une ouverture : les tronçons alignés et bout à bout (même épaisseur), d'un
+ * même mur ou de murs différents (mur ajouté contre un mur existant, mur tracé en plusieurs clics,
+ * murs importés coupés en morceaux), sont réunis en un seul tronçon continu.
+ */
+function openingWallSegments(floor: Floor, variantId: string) {
+  const segs = [...visibleWallSegments(floor, variantId)].map((s) => ({ a: s.a as Pt, b: s.b as Pt, depth: s.depth }));
+  const tol = Math.max(0.5, (floor.unitsPerMeter > 0 ? floor.unitsPerMeter : 50) * 0.02);
+  const aligned = (s: { a: Pt; b: Pt }, p: Pt) => {
+    const L = distance(s.a, s.b);
+    return Math.abs((p[0] - s.a[0]) * (s.b[1] - s.a[1]) - (p[1] - s.a[1]) * (s.b[0] - s.a[0])) / L <= tol;
+  };
+  let merged = true;
+  while (merged) {
+    merged = false;
+    outer: for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+      const s = segs[i], t = segs[j];
+      if (Math.abs(s.depth - t.depth) > tol || !aligned(s, t.a) || !aligned(s, t.b)) continue;
+      // les deux tronçons doivent se toucher ou se chevaucher sur leur axe
+      const L = distance(s.a, s.b), ux = (s.b[0] - s.a[0]) / L, uy = (s.b[1] - s.a[1]) / L;
+      const pr = (p: Pt) => (p[0] - s.a[0]) * ux + (p[1] - s.a[1]) * uy;
+      const t0 = Math.min(pr(t.a), pr(t.b)), t1 = Math.max(pr(t.a), pr(t.b));
+      if (t0 > L + tol || t1 < -tol) continue;
+      const lo = Math.min(0, t0), hi = Math.max(L, t1);
+      segs[i] = { a: [s.a[0] + ux * lo, s.a[1] + uy * lo], b: [s.a[0] + ux * hi, s.a[1] + uy * hi], depth: Math.max(s.depth, t.depth) };
+      segs.splice(j, 1);
+      merged = true;
+      break outer;
+    }
+  }
+  return segs.map((s) => ({ ...s, length: distance(s.a, s.b) })).filter((s) => s.length > 0);
+}
+
 function openingTurn(angle: number, rotation: number): number {
   // Les deux sens d'un même mur sont équivalents.
   return angle - rotation - 180 * Math.round((angle - rotation) / 180);
@@ -734,7 +767,7 @@ export function openingWallFit(
   let best: { x: number; y: number; rotation: number; depth: number } | undefined;
   let bestDistance = Infinity;
   let bestTurn = Infinity;
-  for (const { a: [ax, ay], b: [bx, by], length, depth } of visibleWallSegments(floor, variantId)) {
+  for (const { a: [ax, ay], b: [bx, by], length, depth } of openingWallSegments(floor, variantId)) {
     if (length < opening.width) continue;
     const ux = (bx - ax) / length, uy = (by - ay) / length;
     const along = (opening.x - ax) * ux + (opening.y - ay) * uy;
@@ -758,7 +791,7 @@ export function openingShortWall(
   floor: Floor, variantId: string, opening: Pick<DoorElement | WindowElement, 'x' | 'y' | 'width'>, snapDistance: number,
 ): number | undefined {
   let found: number | undefined;
-  for (const { a: [ax, ay], b: [bx, by], length, depth } of visibleWallSegments(floor, variantId)) {
+  for (const { a: [ax, ay], b: [bx, by], length, depth } of openingWallSegments(floor, variantId)) {
     if (length >= opening.width) continue;
     const ux = (bx - ax) / length, uy = (by - ay) / length;
     const along = Math.max(0, Math.min(length, (opening.x - ax) * ux + (opening.y - ay) * uy));

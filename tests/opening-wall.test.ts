@@ -23,4 +23,16 @@ describe('porte posée sur un mur', () => {
     const fit = openingWallFit(floor, floor.variants[0].id, { x: 400, y: 15, width: 180, rotation: 0 }, 10);
     expect(fit).toMatchObject({ x: 400, y: 0, rotation: 0, depth: 20 });
   });
+
+  it('s’accroche à un mur ajouté en plusieurs tronçons alignés', () => {
+    const floor = newProject().buildings[0].floors[0];
+    floor.elements = [
+      makeElement('wall', { points: [[0, 0], [0, 100], [0, 200]], thickness: 14 }),
+      makeElement('wall', { points: [[0, 200], [0, 300]], thickness: 14 }),
+    ];
+    const fit = openingWallFit(floor, floor.variants[0].id, { x: 5, y: 150, width: 160, rotation: 0 }, 10);
+    expect(fit).toMatchObject({ x: 0, y: 150, depth: 14 });
+    // la porte posée reste reconnue comme portée par le mur
+    expect(openingWallFit(floor, floor.variants[0].id, { width: 160, ...fit! })).toBeTruthy();
+  });
 });

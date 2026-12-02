@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 2.0.56 - décembre 2026
+- **Portes et fenêtres sur les murs ajoutés** : les tronçons de murs alignés et bout à bout (mur tracé en plusieurs clics, mur ajouté dans le prolongement d’un mur existant, murs importés coupés en morceaux) comptent comme un seul mur ; une porte ou une fenêtre s’y aimante sur toute leur longueur.
+
 ## 2.0.55 - décembre 2026
 - **Découpe en locaux d’équerre** : l’épaisseur des murs est partagée selon leur axe ; chaque local suit ses murs, sans diagonale en escalier aux angles et jonctions.
 
