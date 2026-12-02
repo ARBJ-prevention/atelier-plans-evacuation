@@ -90,9 +90,14 @@ describe('fiche pratique : orientation, voies, obstacles, vue d’ensemble', () 
 
   it('voies en zone verte, bâtiment coloré sur la vue d’ensemble', () => {
     const { project, building, floor, variantId } = offices();
+    // L'exemple colorie déjà ses couloirs : pas de bande verte automatique par-dessus.
     const svg = renderPageSvg({ building, floor, variantId, customSymbols: project.customSymbols });
-    expect(svg).toContain('stroke="#2fae66"');
+    expect(svg).not.toContain('stroke="#2fae66"');
     expect(svg).toContain('#2f6fd6');
+    // Sans zones coloriées, la voie reçoit sa bande verte.
+    floor.elements = floor.elements.filter((e) => e.type !== 'area');
+    const bare = renderPageSvg({ building, floor, variantId, customSymbols: project.customSymbols });
+    expect(bare).toContain('stroke="#2fae66"');
   });
 });
 

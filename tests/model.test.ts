@@ -159,8 +159,18 @@ describe('retrait des pictogrammes près des murs', () => {
     expect(elementBounds(placed)).toEqual({ x: 12, y: 16, w: 44, h: 44 });
     expect(snapSymbolToWalls(floor, variantId, { ...symbol, x: 100, y: 100 }, { gap: 50 })).toMatchObject({ x: 100, y: 100 });
     floor.elements.push(placed);
+    // Hors norme : le pictogramme est imprimé tel qu'il est posé.
+    floor.page.norm = false;
     const svg = renderPageSvg({ building, floor, variantId, customSymbols: [] });
     expect(svg).toContain('transform="translate(34 38)"');
+    // Norme ISO : taille harmonisée, mais toujours recollé à 6 de chacun des deux murs.
+    floor.page.norm = true;
+    const iso = renderPageSvg({ building, floor, variantId, customSymbols: [] });
+    const m = iso.match(/data-layer="symbols"><g><g transform="translate\(([\d.]+) ([\d.]+)\)"/);
+    expect(m).not.toBeNull();
+    const [cx, cy] = [Number(m![1]), Number(m![2])];
+    expect(cx - 6).toBeCloseTo(cy - 10); // même demi-taille vue depuis les deux murs (faces à 6 et 10)
+    expect(cx - 6).toBeGreaterThan(6);   // espace conservé
   });
 
   it('augmente le retrait sur les deux murs d’un coin pour un même point de pose', () => {
