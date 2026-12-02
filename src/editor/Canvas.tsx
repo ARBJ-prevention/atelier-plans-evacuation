@@ -431,8 +431,14 @@ export function Canvas({ onCalibrate }: CanvasProps) {
             const prev = pts2.length >= 2 ? pts2[pts2.length - 2] : q;
             const al = distance(prev, C) || 1;
             const app: Pt = [(C[0] - prev[0]) / al, (C[1] - prev[1]) / al];
-            if (Math.abs(app[0] * flow[0] + app[1] * flow[1]) < 0.7 && pts2.length >= 2) {
-              const R = Math.max(hit.ref.cornerRadius || 0, hit.ref.width * 2);
+            const R = Math.max(hit.ref.cornerRadius || 0, hit.ref.width * 2);
+            // Tracé court, ou raccord tout près de la pointe de l'itinéraire rejoint : le virage
+            // de fusion serait disproportionné (il longe la bande et chevauche la flèche) → raccord en T.
+            const tail = target[target.length - 1];
+            const tooShort = al < R * 3 || distance(C, tail) < R * 3;
+            if (tooShort && Math.abs(app[0] * flow[0] + app[1] * flow[1]) < 0.7) {
+              // on garde le bout coupé au bord de la bande (q), sans point supplémentaire
+            } else if (Math.abs(app[0] * flow[0] + app[1] * flow[1]) < 0.7 && pts2.length >= 2) {
               pts2[pts2.length - 1] = C;
               pts2.push([C[0] + flow[0] * R * 1.2, C[1] + flow[1] * R * 1.2]);
             } else if (distance(C, q) > 0.5) pts2.push(C);
@@ -756,7 +762,7 @@ export function Canvas({ onCalibrate }: CanvasProps) {
       }
     }
     const el = s.grid.symbolSnapEnabled && !e.altKey
-      ? snapSymbolToWalls(floor, variantId, symbol, { at, gap: s.grid.symbolWallGap })
+      ? snapSymbolToWalls(floor, variantId, symbol, { at, gap: s.grid.symbolWallGap, neighbors: true })
       : symbol;
     if (keepTool) s.addElements([el], false);
     else { s.setTool('select'); s.addElements([el]); }
@@ -817,7 +823,7 @@ export function Canvas({ onCalibrate }: CanvasProps) {
         }
         if (only?.type === 'symbol' && s.grid.symbolSnapEnabled && !e.altKey) {
           const moved = translateElement(only, dx, dy);
-          const fitted = snapSymbolToWalls(floor, variantId, moved, { at: symbolTarget, gap: s.grid.symbolWallGap });
+          const fitted = snapSymbolToWalls(floor, variantId, moved, { at: symbolTarget, gap: s.grid.symbolWallGap, neighbors: true });
           if (fitted.x !== moved.x) { dx += fitted.x - moved.x; delete g.x; }
           if (fitted.y !== moved.y) { dy += fitted.y - moved.y; delete g.y; }
         }

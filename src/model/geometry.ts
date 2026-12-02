@@ -552,7 +552,7 @@ const SYMBOL_WALL_SNAP_RANGE = 50;
 /** Aimante le pictogramme à la distance de retrait, du côté indiqué par le pointeur. */
 export function snapSymbolToWalls(
   floor: Floor, variantId: string, symbol: SymbolElement,
-  { at = [symbol.x, symbol.y], gap }: { at?: Pt; gap: number },
+  { at = [symbol.x, symbol.y], gap, neighbors = false }: { at?: Pt; gap: number; neighbors?: boolean },
 ): SymbolElement {
   if (getBuiltinSymbol(symbol.symbolId)?.planSymbol) return symbol;
   const halfSize = symbol.size * (symbol.halo ? 0.63 : 0.5);
@@ -597,7 +597,7 @@ export function snapSymbolToWalls(
   // Pictogrammes voisins : on se cale à côté avec le même retrait, sans chevauchement.
   const lockX = !!primary && Math.abs(primary.uy) > 0.7;
   const lockY = !!primary && Math.abs(primary.ux) > 0.7;
-  for (const o of floor.elements) {
+  if (neighbors) for (const o of floor.elements) {
     if (o.type !== 'symbol' || o.id === symbol.id || !isVisibleInVariant(o, variantId)) continue;
     if (getBuiltinSymbol(o.symbolId)?.planSymbol) continue;
     const oh = o.size * (o.halo ? 0.63 : 0.5);

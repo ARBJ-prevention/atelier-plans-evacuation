@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 2.0.58 - décembre 2026
+- **Raccord des itinéraires courts** : un petit tracé qui rejoint un itinéraire (ou qui le rejoint près de sa pointe) s’y raccorde en T, sans virage qui longe la bande et chevauche la flèche.
+- **Collage des pictogrammes** : Ctrl+V retrouve son décalage habituel ; l’espacement entre pictogrammes ne s’applique qu’à la pose et au déplacement.
+
 ## 2.0.57 - décembre 2026
 - **Pictogrammes côte à côte** : un pictogramme approché d’un autre se cale à côté, avec le même retrait que face aux murs, au lieu de le chevaucher.
 - **Locaux ouverts l’un sur l’autre** : « Découper en locaux » sépare deux locaux reliés par une baie libre (deux bouts de cloison alignés à moins de 1,6 m).
