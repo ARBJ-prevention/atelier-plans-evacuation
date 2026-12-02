@@ -239,7 +239,8 @@ export function Canvas({ onCalibrate }: CanvasProps) {
     let best: Pt | null = null, bd = Infinity;
     for (const r of floor.elements) {
       if (r.type !== 'route' || !isVisibleInVariant(r, variantId)) continue;
-      const range = Math.max(r.width * 1.5, 14 / st.view.zoom);
+      // portée généreuse (≈ 60 cm) : on vise la flèche existante, pas besoin d'être pile dessus
+      const range = Math.max(r.width * 1.5, floor.unitsPerMeter * 0.6, 14 / st.view.zoom);
       for (let i = 0; i + 1 < r.points.length; i++) {
         const a = r.points[i], b = r.points[i + 1];
         const d = distToSegment(p, a, b);
@@ -249,8 +250,11 @@ export function Canvas({ onCalibrate }: CanvasProps) {
         bd = d; best = [a[0] + vx * t, a[1] + vy * t];
       }
     }
-    if (!best) {
-      // sinon : point ramené au milieu du couloir (à égale distance des deux murs)
+    if (!best && draft.length === 0) {
+      // point de départ : il reste exactement là où l'utilisateur clique (grille seulement)
+      setCorridorGuide(null);
+    } else if (!best) {
+      // points suivants : ramenés au milieu du couloir (à égale distance des deux murs)
       const g = snap(p, e);
       const info: { faceA?: Pt; faceB?: Pt } = {};
       const reach = corridorSearchWidth(floor, variantId, g);
@@ -1487,7 +1491,7 @@ function Rulers({ w, h, view, upm, cursor }: { w: number; h: number; view: { x: 
 
 const HINTS: Partial<Record<Tool, string>> = {
   wall: 'Clic : début du mur • 2e clic : fin du mur (retour à la sélection) • Maj : angles à 45° • Ctrl + clic : continuer le mur en plusieurs segments',
-  route: 'Cliquez pour poser les points de passage (ils se calent au milieu du couloir, Alt : libre) • Maj : angles à 45° • Double-clic, Entrée, Échap ou clic droit : terminer',
+  route: 'Cliquez le point de départ, puis les points de passage (calés au milieu du couloir ou sur une flèche voisine, Alt : libre) • Maj : angles à 45° • Double-clic, Entrée, Échap ou clic droit : terminer',
   room: 'Cliquez les angles de la pièce • Cliquez sur le premier point, double-clic, Entrée, Échap ou clic droit pour fermer',
   zone: 'Cliquez les angles de la zone • Cliquez sur le premier point, double-clic, Entrée, Échap ou clic droit pour fermer',
   door: 'Cliquez pour placer une porte (type choisi dans le ruban Plan) • retour automatique à la sélection • Maj + clic : en placer plusieurs',

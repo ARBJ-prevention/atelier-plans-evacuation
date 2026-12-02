@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 2.0.53 - décembre 2026
+- **Départ de flèche au point cliqué** : le premier point d’un itinéraire reste exactement où vous cliquez, il n’est plus déplacé au milieu du local.
+- **Raccord plus facile** : en approchant une flèche existante (jusqu’à environ 60 cm), le point se colle dessus au lieu d’aller au milieu du couloir.
+
 ## 2.0.52 - novembre 2026
 - **Itinéraires assemblés** : un nouveau tracé se raccorde au premier itinéraire qu’il touche et s’arrête là, même si vous avez continué à le longer ; plus de bandes ni de chevrons superposés.
 
