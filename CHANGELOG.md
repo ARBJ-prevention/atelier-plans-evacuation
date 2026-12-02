@@ -1,5 +1,8 @@
 # Journal des versions
 
+## 2.0.55 - décembre 2026
+- **Découpe en locaux d’équerre** : l’épaisseur des murs est partagée selon leur axe ; chaque local suit ses murs, sans diagonale en escalier aux angles et jonctions.
+
 ## 2.0.54 - décembre 2026
 - **Couloirs en vert clair** : à l’import d’un plan DWG/DXF, les couloirs et dégagements (espaces sans nom) sont coloriés en vert clair pour se distinguer des locaux.
 

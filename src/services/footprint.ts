@@ -53,6 +53,8 @@ interface Mask {
   walls: Uint8Array;
   /** extérieur du bâtiment (baies refermées), regonflé jusqu'au milieu des façades */
   out: Uint8Array;
+  /** axes des murs (coordonnées plan) et demi-épaisseur */
+  wallSegs: { a: P; b: P; r: number }[];
 }
 
 /** Rastérise les murs de l'étage et calcule l'extérieur du bâtiment. */
@@ -118,7 +120,7 @@ function buildingMask(floor: Floor, variantId: string, ignoreId: string | undefi
   // épais : la zone s'arrête au milieu de la façade, sous le mur, et son contour ne déborde pas du plan
   const half = Math.max(0, ...segs.filter((s) => s.wall).map((s) => s.r));
   const inset = Math.max(1, Math.round(half / res));
-  return { m, res, x0, y0, W, H, grid, walls, out: dilate(outside, W, H, k + inset) };
+  return { m, res, x0, y0, W, H, grid, walls, out: dilate(outside, W, H, k + inset), wallSegs: segs.filter((s) => s.wall) };
 }
 
 /** Cellules de l'intérieur du bâtiment situées dans le contour dessiné. */
@@ -342,6 +344,35 @@ export function splitIntoRooms(floor: Floor, variantId: string, outline: P[], ig
     }
   };
   grow((c) => !mk.walls[c]);
+  // l'épaisseur des murs est partagée selon leur axe : chaque cellule de mur va au local situé de son
+  // côté de l'axe du mur le plus proche (limites droites et angles d'équerre, pas de diagonale en escalier)
+  {
+    const assign = new Int32Array(N).fill(-1);
+    for (let c = 0; c < N; c++) {
+      if (!region[c] || label[c] >= 0 || !mk.walls[c]) continue;
+      const gx = c % W, gy = (c - gx) / W;
+      const px = x0 + (gx + 0.5) * res, py = y0 + (gy + 0.5) * res;
+      let best: { a: P; b: P; r: number } | null = null, bd = Infinity;
+      for (const s of mk.wallSegs) {
+        const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], L2 = dx * dx + dy * dy;
+        const t = L2 > 0 ? Math.max(0, Math.min(1, ((px - s.a[0]) * dx + (py - s.a[1]) * dy) / L2)) : 0;
+        const d = Math.hypot(px - s.a[0] - dx * t, py - s.a[1] - dy * t) - s.r;
+        if (d < bd) { bd = d; best = s; }
+      }
+      if (!best) continue;
+      const dx = best.b[0] - best.a[0], dy = best.b[1] - best.a[1], L = Math.hypot(dx, dy) || 1;
+      let nx = -dy / L, ny = dx / L;
+      if ((px - best.a[0]) * nx + (py - best.a[1]) * ny < 0) { nx = -nx; ny = -ny; }
+      const steps = Math.ceil((2 * best.r) / res) + 4;
+      for (let k = 1; k <= steps; k++) {
+        const qx = Math.floor((px + nx * k * res - x0) / res), qy = Math.floor((py + ny * k * res - y0) / res);
+        if (qx < 0 || qy < 0 || qx >= W || qy >= H) break;
+        const l = label[qy * W + qx];
+        if (l >= 0) { assign[c] = l; break; }
+      }
+    }
+    for (let c = 0; c < N; c++) if (assign[c] >= 0) label[c] = assign[c];
+  }
   grow(() => true);
   // 3 bis. sous une pièce opaque, le morceau suit le fond de la pièce (pas de liseré vert le long des murs)
   const hidden = hideUnderRooms(floor, variantId, ignoreId, mk, region, label);
